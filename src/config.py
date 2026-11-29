@@ -66,6 +66,12 @@ DEFAULT_SEED = -1
 DEFAULT_STEPS = 8
 DEFAULT_CFG = 1.0
 SAMPLING_SHIFT = 5.0
+# Merged NSFW checkpoints (Wan2.2-Remix, Enhanced NSFW) already bake
+# in their own distillation / LoRA merges: stacking the LightX2V pair
+# on top double-distils and hazes the picture. An endpoint serving
+# such a checkpoint sets DISABLE_LIGHTX2V=1, which skips both the
+# boot-time self-fetch and the fixed LoRA insertion in workflow.py.
+DISABLE_LIGHTX2V = _env_bool("DISABLE_LIGHTX2V", "0")
 # MMAudio stage defaults (the sampler node's own defaults).
 DEFAULT_AUDIO_STEPS = 25
 DEFAULT_AUDIO_CFG = 4.5

@@ -67,7 +67,8 @@ AUDIO_WINDOW_SECONDS = 8.0
 
 
 def _model_branch(nodes: dict, tag: str, unet_name: str,
-                  extra_loras: list | None, side: int, shift: float) -> list:
+                  extra_loras: list | None, side: int, shift: float,
+                  use_lightx2v: bool = True) -> list:
     """UNETLoader -> fixed LightX2V LoRA -> this branch's LoRA files
     -> ModelSamplingSD3.
 
@@ -75,23 +76,26 @@ def _model_branch(nodes: dict, tag: str, unet_name: str,
     0 for the high-noise branch, 1 for the low-noise branch. A slot
     whose file for this side is missing falls back to the other side's
     file (single-file LoRAs apply to both branches); a slot with both
-    names None is skipped entirely.
+    names None is skipped entirely. With use_lightx2v=False (merged
+    checkpoints that bake in their own distillation) the LightX2V
+    insertion is skipped.
     """
     nodes[f"unet_{tag}"] = {
         "class_type": "UNETLoader",
         "inputs": {"unet_name": unet_name, "weight_dtype": "default"},
     }
     model_ref = [f"unet_{tag}", 0]
-    lightx2v_name = LIGHTX2V_HIGH_NAME if side == 0 else LIGHTX2V_LOW_NAME
-    nodes[f"lora_{tag}_lightx2v"] = {
-        "class_type": "LoraLoaderModelOnly",
-        "inputs": {
-            "model": model_ref,
-            "lora_name": lightx2v_name,
-            "strength_model": 1.0,
-        },
-    }
-    model_ref = [f"lora_{tag}_lightx2v", 0]
+    if use_lightx2v:
+        lightx2v_name = LIGHTX2V_HIGH_NAME if side == 0 else LIGHTX2V_LOW_NAME
+        nodes[f"lora_{tag}_lightx2v"] = {
+            "class_type": "LoraLoaderModelOnly",
+            "inputs": {
+                "model": model_ref,
+                "lora_name": lightx2v_name,
+                "strength_model": 1.0,
+            },
+        }
+        model_ref = [f"lora_{tag}_lightx2v", 0]
     for i, item in enumerate(extra_loras or []):
         if not item:
             continue  # slot not configured (or disabled for this job)
@@ -237,6 +241,7 @@ def build_workflow(
     audio_steps: int = 25,
     audio_cfg: float = 4.5,
     audio_seed: int | None = None,
+    use_lightx2v: bool = True,
     filename_prefix: str = "wan22/job",
 ) -> dict:
     """Returns the API-format graph: {node_id: {"class_type", "inputs"}}.
@@ -264,8 +269,8 @@ def build_workflow(
             "inputs": {"clip": ["clip_loader", 0], "text": negative_prompt},
         },
     }
-    high_ref = _model_branch(nodes, "high", UNET_HIGH_NAME, extra_loras, 0, shift)
-    low_ref = _model_branch(nodes, "low", UNET_LOW_NAME, extra_loras, 1, shift)
+    high_ref = _model_branch(nodes, "high", UNET_HIGH_NAME, extra_loras, 0, shift, use_lightx2v)
+    low_ref = _model_branch(nodes, "low", UNET_LOW_NAME, extra_loras, 1, shift, use_lightx2v)
 
     i2v_inputs: dict = {
         "positive": ["encode_pos", 0],

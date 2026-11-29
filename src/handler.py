@@ -193,12 +193,14 @@ def _boot_comfy_bg() -> None:
                     _pair[0], _pair[1], _default,
                 )
 
-        # The workflow always applies the LightX2V pair; fetch any file
-        # the Model Cache snapshot did not carry (see
+        # The workflow applies the LightX2V pair unless the endpoint
+        # serves a merged checkpoint (DISABLE_LIGHTX2V=1); fetch any
+        # file the Model Cache snapshot did not carry (see
         # storage.ensure_lightx2v_loras). Fail-hard like the extra LoRAs.
-        ensure_lightx2v_loras(
-            os.path.join(config.COMFY_DIR, "models", "loras")
-        )
+        if not config.DISABLE_LIGHTX2V:
+            ensure_lightx2v_loras(
+                os.path.join(config.COMFY_DIR, "models", "loras")
+            )
 
         _prewarm_bigvgan()
 
@@ -320,6 +322,7 @@ def _run_job(job_id: str, params: dict) -> dict:
         audio_negative_prompt=params["audio_negative_prompt"],
         audio_steps=params["audio_steps"],
         audio_cfg=params["audio_cfg"],
+        use_lightx2v=not config.DISABLE_LIGHTX2V,
         filename_prefix=f"wan22/{job_id}",
     )
 
