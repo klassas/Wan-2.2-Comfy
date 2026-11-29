@@ -141,9 +141,9 @@ assert wf['audio_sampler']['inputs']['duration'] == 5.0, wf['audio_sampler']; \
 assert wf[OUTPUT_NODE_ID]['inputs']['audio'] == ['audio_sampler', 0], wf[OUTPUT_NODE_ID]; \
 wf = build_workflow(prompt='x', seed=1, frames=241, start_image_name='a.png'); \
 assert wf['i2v']['inputs']['start_image'] == ['load_start', 0], wf['i2v']; \
-assert wf['split_frames_1']['inputs']['split_index'] == 128, wf['split_frames_1']; \
+assert wf['split_frames_1']['inputs']['split_index'] == 129, wf['split_frames_1']; \
 assert wf['audio_sampler_1']['inputs']['duration'] == 8.0 and wf['audio_sampler_1']['inputs']['images'] == ['split_frames_1', 0], wf['audio_sampler_1']; \
-assert wf['audio_sampler_2']['inputs']['duration'] == 7.0 and wf['audio_sampler_2']['inputs']['images'] == ['split_frames_1', 2], wf['audio_sampler_2']; \
+assert wf['audio_sampler_2']['inputs']['duration'] == 6.9375 and wf['audio_sampler_2']['inputs']['images'] == ['split_frames_1', 2], wf['audio_sampler_2']; \
 assert wf[OUTPUT_NODE_ID]['inputs']['audio'] == ['audio_concat_1', 0], wf[OUTPUT_NODE_ID]; \
 wf = build_workflow(prompt='x', seed=1, extra_loras=[(('h.safetensors', 'l.safetensors'), 0.5), (('only.safetensors', None), 1.0), None]); \
 assert wf['sampling_high']['inputs']['model'] == ['lora_high_2', 0], wf['sampling_high']; \
